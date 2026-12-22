@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0F172A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<title>English Log</title>
+<style>
+:root{--bg:#0F172A;--card:#1E293B;--line:#334155;--tx:#E2E8F0;--mute:#94A3B8;--ok:#22C55E;--warn:#F97316;--bad:#EF4444}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif;padding-bottom:76px}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}
+header h1{font-size:18px;margin:0}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+button{cursor:pointer}
+button.pri{background:var(--ok);color:#052e14;border:0;font-weight:700}
+button.warn{background:var(--warn);color:#2a1100;border:0;font-weight:700}
+button.ghost{background:none;border:0;color:var(--mute);padding:6px}
+button.danger{color:var(--bad)}
+main{padding:0 16px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.mute{color:var(--mute);font-size:14px}
+.banner{background:#431407;border:1px solid var(--warn);color:#FED7AA;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.timer{font-size:64px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:8px 0}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.steps button{flex:1;min-width:30%;padding:8px}
+.steps button.on{background:var(--ok);color:#052e14;border:0;font-weight:700}
+.bar{position:relative;height:12px;background:var(--line);border-radius:8px;overflow:visible;margin:14px 0 22px}
+.bar>i{display:block;height:100%;background:var(--ok);border-radius:8px}
+.bar>b{position:absolute;top:-3px;width:2px;height:18px;background:var(--mute)}
+.bar>u{position:absolute;top:18px;font-size:11px;color:var(--mute);text-decoration:none;transform:translateX(-50%)}
+.big{display:flex;gap:10px;margin-top:8px}
+.big button{flex:1;padding:16px;font-size:18px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0B1220;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;border-radius:0;padding:14px 4px;color:var(--mute)}
+nav button.on{color:var(--ok);font-weight:700}
+.tick{display:inline-block;padding:3px 8px;border-radius:8px;border:1px solid var(--line);font-size:13px;margin:2px 4px 2px 0;color:var(--mute)}
+.tick.on{background:var(--ok);color:#052e14;border-color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.grid div{aspect-ratio:1;border-radius:5px;background:var(--line)}
+.grid .d1{background:#14532d}.grid .d2{background:var(--ok)}.grid .tod{outline:2px solid var(--tx)}
+.chart{display:flex;align-items:flex-end;gap:6px;height:100px}
+.chart div{flex:1;background:var(--ok);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.chart span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--mute)}
+dialog{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:14px;width:92%;max-width:480px}
+dialog::backdrop{background:#000a}
+label{display:block;margin:10px 0 4px;color:var(--mute);font-size:14px}
+input,textarea,select{width:100%}
+audio{width:100%;margin:4px 0}
+h3{margin:0 0 8px;font-size:16px}
+.hide{display:none}
+.rec{animation:p 1s infinite}@keyframes p{50%{opacity:.5}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">English Log</h1><button class="ghost" id="gear">⚙️</button></header>
+<main id="main"></main>
+<nav>
+ <button data-t="learn"></button><button data-t="lessons"></button><button data-t="progress"></button>
+</nav>
+<dialog id="dlg"></dialog>
+
+<script>
+/* ===== i18n ===== */
+const T={vi:{learn:"Học",lessons:"Bài",progress:"Tiến bộ",today:"Hôm nay",min:"phút",streak:"ngày liên tiếp",start:"Bắt đầu",pause:"Tạm dừng",resume:"Tiếp tục",stop:"Kết thúc",
+steps:{listen:"Nghe",shadow:"Nhại",memo:"Thuộc",video:"Quay",test:"Kiểm tra"},whisper:"🔊 nói to hoặc 🤫 thì thầm",lesson:"Bài học",noLesson:"(chưa chọn bài)",
+rec:"Ghi âm",recStop:"Dừng ghi",addLesson:"+ Thêm bài",name:"Tên bài",link:"Link (không bắt buộc)",save:"Lưu",cancel:"Hủy",del:"Xóa",open:"Mở link",
+recs:"Ghi âm",photos:"Ảnh tờ chép",errors:"Sổ lỗi",addErr:"Thêm lỗi",errTxt:"Từ/âm hay sai",errNote:"Ghi chú (tùy chọn)",test:"Kiểm tra cuối tuần",right:"Số câu đúng",total:"Tổng số câu",
+photo:"Chụp ảnh tờ chép",goal:"Mục tiêu (phút/ngày)",lang:"Ngôn ngữ",remind:"Giờ nhắc (cách nhau dấu phẩy)",backup:"Sao lưu",restore:"Khôi phục",wipe:"Xóa toàn bộ dữ liệu",
+due:"Đến hạn ôn",reviewed:"Đã ôn",none:"Chưa có",last7:"7 ngày gần nhất",tests:"Kết quả kiểm tra",notYet:"Hôm nay chưa học đủ 15 phút!",
+notif:"Bật thông báo",confirm:"Chắc chắn xóa?",noMic:"Không truy cập được micro",tooBig:"Ghi âm/ảnh đang nhiều, nên xóa bớt hoặc sao lưu.",stepsDone:["Nghe","Nhại","Thuộc","Quay"],
+running:"Đang học…",saved:"Đã lưu",remindMsg:"Đến giờ học tiếng Anh rồi!"},
+en:{learn:"Study",lessons:"Lessons",progress:"Progress",today:"Today",min:"min",streak:"day streak",start:"Start",pause:"Pause",resume:"Resume",stop:"Finish",
+steps:{listen:"Listen",shadow:"Shadow",memo:"Memorize",video:"Record",test:"Test"},whisper:"🔊 aloud or 🤫 whisper",lesson:"Lesson",noLesson:"(no lesson)",
+rec:"Record",recStop:"Stop",addLesson:"+ Add lesson",name:"Lesson name",link:"Link (optional)",save:"Save",cancel:"Cancel",del:"Delete",open:"Open link",
+recs:"Recordings",photos:"Dictation photos",errors:"Mistake log",addErr:"Add mistake",errTxt:"Word/sound",errNote:"Note (optional)",test:"Weekly test",right:"Correct",total:"Total",
+photo:"Take photo of paper",goal:"Daily goal (min)",lang:"Language",remind:"Reminder times (comma separated)",backup:"Backup",restore:"Restore",wipe:"Delete all data",
+due:"Due for review",reviewed:"Reviewed",none:"None yet",last7:"Last 7 days",tests:"Test results",notYet:"You haven't reached 15 minutes today!",
+notif:"Enable notifications",confirm:"Really delete?",noMic:"Cannot access microphone",tooBig:"Lots of audio/photos stored; consider deleting or backing up.",stepsDone:["Listen","Shadow","Memorize","Record"],
+running:"Studying…",saved:"Saved",remindMsg:"Time to study English!"}};
+const STEPS=["listen","shadow","memo","video","test"];
+const MIN_DAY=15, DAY=864e5;
+
+/* ===== storage ===== */
+const S=JSON.parse(localStorage.getItem("set")||"null")||{lang:"vi",goal:45,remind:"06:30,21:00"};
+const saveSet=()=>localStorage.setItem("set",JSON.stringify(S));
+let timer=JSON.parse(localStorage.getItem("timer")||"null"); // {start,acc,running,step,lessonId}
+const saveTimer=()=>localStorage.setItem("timer",JSON.stringify(timer));
+const t=()=>T[S.lang];
+
+let db;
+const open=()=>new Promise((res,rej)=>{const r=indexedDB.open("englishlog",1);
+ r.onupgradeneeded=()=>{const d=r.result;for(const n of ["lessons","sessions","tests","errors"])d.createObjectStore(n,{keyPath:"id"});
+  const b=d.createObjectStore("blobs",{keyPath:"id"});};
+ r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)});
+const tx=(s,m="readonly")=>db.transaction(s,m).objectStore(s);
+const p=r=>new Promise((y,n)=>{r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)});
+const all=s=>p(tx(s).getAll()),put=(s,o)=>p(tx(s,"readwrite").put(o)),del=(s,id)=>p(tx(s,"readwrite").delete(id)),get=(s,id)=>p(tx(s).get(id));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ===== date helpers (local timezone) ===== */
+const dkey=ms=>{const d=new Date(ms);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const midnight=ms=>{const d=new Date(ms);d.setHours(0,0,0,0);return d.getTime()};
+// split a session across midnight: returns {dayKey: minutes}
+function splitSession(s){const out={};let a=s.start;while(a<s.end){const nx=midnight(a)+DAY;const b=Math.min(nx,s.end);out[dkey(a)]=(out[dkey(a)]||0)+(b-a)/6e4;a=b}return out}
+function minutesByDay(sessions){const m={};for(const s of sessions){const o=splitSession(s);for(const k in o)m[k]=(m[k]||0)+o[k]}return m}
+function streak(m){const keys=Object.keys(m).filter(k=>m[k]>=MIN_DAY).sort();if(!keys.length)return 0;
+ const first=midnight(new Date(keys[0]+"T00:00:00").getTime());let n=0,miss=0;
+ for(let d=midnight(Date.now());d>=first;d-=DAY){if((m[dkey(d)]||0)>=MIN_DAY){n++;miss=0}else{miss++;if(miss>2)break}}
+ return n}
+const fmt=ms=>{const s=Math.floor(ms/1000);return[Math.floor(s/3600),Math.floor(s%3600/60)%60,s%60].map(x=>String(x).padStart(2,"0")).join(":").replace(/^00:/,"")};
+const elapsed=()=>!timer?0:timer.acc+(timer.running?Date.now()-timer.start:0);
+
+/* ===== state ===== */
+let tab="learn",lessons=[],sessions=[],tests=[],errors=[];
+let mr=null,mchunks=[],recording=false;
+async function load(){[lessons,sessions,tests,errors]=await Promise.all(["lessons","sessions","tests","errors"].map(all))}
+const $=s=>document.querySelector(s),main=$("#main");
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ===== render ===== */
+async function render(){
+ await load();
+ document.querySelectorAll("nav button").forEach(b=>{b.textContent=t()[b.dataset.t];b.classList.toggle("on",b.dataset.t===tab)});
+ ({learn:rLearn,lessons:rLessons,progress:rProgress})[tab]();
+}
+function dueList(){const now=Date.now(),out=[];
+ for(const l of lessons){if(!l.masteredAt)continue;[7,14,30].forEach((d,i)=>{if((l.reviews||[]).includes(i))return;
+  if(now>=midnight(l.masteredAt)+d*DAY&&!out.some(o=>o.l.id===l.id))out.push({l,i,d})})}
+ return out}
+function todayMin(){const m=minutesByDay(sessions);let x=m[dkey(Date.now())]||0;
+ if(timer){const o=splitSession({start:Date.now()-elapsed(),end:Date.now()});x+=o[dkey(Date.now())]||0}return x}
+
+function rLearn(){
+ const tm=todayMin(),goal=S.goal,pct=Math.min(100,tm/goal*100);
+ const due=dueList(),st=streak(minutesByDay(sessions));
+ const warn=tm<MIN_DAY&&new Date().getHours()>=12;
+ const cur=timer||{step:"listen",lessonId:lessons[0]?.id};
+ main.innerHTML=`
+ ${warn?`<div class="banner">${t().notYet}</div>`:""}
+ ${due.length?`<div class="banner">🔁 ${t().due}: ${due.map(d=>esc(d.l.name)).join(", ")}</div>`:""}
+ <div class="card">
+  <div class="row"><span>🔥 ${st} ${t().streak}</span><span style="text-align:right">${t().today}: ${Math.round(tm)} ${t().min}</span></div>
+  <div class="bar"><i style="width:${pct}%"></i><b style="left:${30/goal*100}%"></b><b style="left:100%"></b>
+   <u style="left:${30/goal*100}%">30</u><u style="left:100%">${goal}</u></div>
+  <select id="les"><option value="">${t().noLesson}</option>${lessons.map(l=>`<option value="${l.id}" ${l.id===cur.lessonId?"selected":""}>${esc(l.name)}</option>`).join("")}</select>
+  <div class="steps">${STEPS.map(s=>`<button data-s="${s}" class="${s===cur.step?"on":""}">${t().steps[s]}</button>`).join("")}</div>
+  ${cur.step==="shadow"?`<div class="mute">${t().whisper}</div>`:""}
+  <div class="timer" id="tm">${fmt(elapsed())||"00:00"}</div>
+  <div class="big">
+   ${!timer?`<button class="pri" id="go">▶ ${t().start}</button>`:
+    `<button id="pz" class="${timer.running?"":"pri"}">${timer.running?"⏸ "+t().pause:"▶ "+t().resume}</button><button class="warn" id="fin">⏹ ${t().stop}</button>`}
+  </div>
+  <div class="big"><button id="rc" class="${recording?"danger rec":""}">${recording?"⏺ "+t().recStop:"🎤 "+t().rec}</button></div>
+ </div>`;
+ $("#les").onchange=e=>{if(timer){timer.lessonId=e.target.value;saveTimer()}else tmpLesson=e.target.value};
+ if(!timer&&tmpLesson!==undefined)$("#les").value=tmpLesson;
+ main.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{if(timer){timer.step=b.dataset.s;saveTimer()}else tmpStep=b.dataset.s;rLearn()});
+ if(!timer)main.querySelectorAll("[data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===tmpStep));
+ $("#go")&&($("#go").onclick=()=>{timer={start:Date.now(),acc:0,running:true,step:tmpStep,lessonId:$("#les").value};saveTimer();keepAwake();rLearn()});
+ $("#pz")&&($("#pz").onclick=()=>{if(timer.running){timer.acc+=Date.now()-timer.start;timer.running=false}else{timer.start=Date.now();timer.running=true;keepAwake()}saveTimer();rLearn()});
+ $("#fin")&&($("#fin").onclick=finish);
+ $("#rc").onclick=toggleRec;
+}
+let tmpStep="listen",tmpLesson;
+async function finish(){
+ const ms=elapsed(),end=Date.now();
+ if(ms>=10000)await put("sessions",{id:uid(),start:end-ms,end,step:timer.step,lessonId:timer.lessonId});
+ if(timer.step==="test"){openTest(timer.lessonId)}
+ timer=null;localStorage.removeItem("timer");releaseAwake();render();
+}
+let wake=null;
+async function keepAwake(){try{wake=await navigator.wakeLock?.request("screen")}catch{}}
+function releaseAwake(){try{wake?.release()}catch{};wake=null}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&timer?.running)keepAwake();checkRemind()});
+
+async function toggleRec(){
+ if(recording){mr.stop();return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});
+  mr=new MediaRecorder(st);mchunks=[];
+  mr.ondataavailable=e=>mchunks.push(e.data);
+  mr.onstop=async()=>{st.getTracks().forEach(x=>x.stop());recording=false;
+   const blob=new Blob(mchunks,{type:mr.mimeType});const id=uid();const lid=timer?.lessonId||$("#les")?.value||"";
+   if(lid){await put("blobs",{id,blob,kind:"audio"});const l=await get("lessons",lid);l.recs=[...(l.recs||[]),{id,at:Date.now()}];await put("lessons",l)}
+   else alert(S.lang==="vi"?"Hãy chọn bài trước khi ghi âm để lưu được.":"Pick a lesson before recording so it can be saved.");
+   await checkSize();render()};
+  mr.start();recording=true;rLearn();
+ }catch{alert(t().noMic)}
+}
+async function checkSize(){try{const e=await navigator.storage.estimate();if(e.usage>300*1048576)alert(t().tooBig)}catch{}}
+
+/* ===== lessons tab ===== */
+function rLessons(){
+ main.innerHTML=`<button class="pri" id="add" style="width:100%;margin-bottom:12px">${t().addLesson}</button>`+
+ (lessons.length?lessons.slice().reverse().map(l=>`
+ <div class="card" data-id="${l.id}">
+  <div class="row"><b>${esc(l.name)}</b>${l.link?`<a class="mute" style="text-align:right" href="${esc(l.link)}" target="_blank">↗ ${t().open}</a>`:""}</div>
+  <div>${t().stepsDone.map((n,i)=>`<span class="tick ${(l.steps||[]).includes(i)?"on":""}" data-tk="${i}">${n}</span>`).join("")}</div>
+  <div class="row" style="margin-top:8px"><button data-a="rec">🎤 ${(l.recs||[]).length}</button><button data-a="ph">📷 ${(l.photos||[]).length}</button><button data-a="err">📒 ${errors.filter(e=>e.lessonId===l.id).length}</button><button data-a="test">📝</button></div>
+ </div>`).join(""):`<p class="mute">${t().none}</p>`);
+ $("#add").onclick=()=>dlg(`<h3>${t().addLesson}</h3><label>${t().name}</label><input id="n"><label>${t().link}</label><input id="k" inputmode="url">
+  <div class="row" style="margin-top:14px"><button class="ghost" onclick="dlgc()">${t().cancel}</button><button class="pri" id="ok">${t().save}</button></div>`,
+  ()=>$("#ok").onclick=async()=>{const n=$("#n").value.trim();if(!n)return;await put("lessons",{id:uid(),name:n,link:$("#k").value.trim(),steps:[],recs:[],photos:[],created:Date.now()});dlgc();render()});
+ main.querySelectorAll(".card[data-id]").forEach(c=>{const id=c.dataset.id;
+  c.querySelectorAll("[data-tk]").forEach(b=>b.onclick=async()=>{const l=await get("lessons",id),i=+b.dataset.tk,s=new Set(l.steps||[]);s.has(i)?s.delete(i):s.add(i);l.steps=[...s];
+   if(s.has(2)&&s.has(3)&&!l.masteredAt){l.masteredAt=Date.now();l.reviews=[]}if(!(s.has(2)&&s.has(3)))delete l.masteredAt;await put("lessons",l);render()});
+  c.querySelector('[data-a="rec"]').onclick=()=>openRecs(id);
+  c.querySelector('[data-a="ph"]').onclick=()=>openPhotos(id);
+  c.querySelector('[data-a="err"]').onclick=()=>openErrors(id);
+  c.querySelector('[data-a="test"]').onclick=()=>openTest(id);
+ });
+}
+const urls=[];
+async function blobUrl(id){const b=await get("blobs",id);if(!b)return"";const u=URL.createObjectURL(b.blob);urls.push(u);return u}
+async function openRecs(id){const l=await get("lessons",id);
+ let h=`<h3>${t().recs} – ${esc(l.name)}</h3>`;
+ for(const r of l.recs||[])h+=`<div class="mute">${new Date(r.at).toLocaleString()}</div><audio controls src="${await blobUrl(r.id)}"></audio><button class="ghost danger" data-d="${r.id}">${t().del}</button>`;
+ if(!(l.recs||[]).length)h+=`<p class="mute">${t().none}</p>`;
+ dlg(h+`<button class="ghost" onclick="dlgc()">✕</button>`,()=>document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{if(!confirm(t().confirm))return;
+  l.recs=l.recs.filter(r=>r.id!==b.dataset.d);await del("blobs",b.dataset.d);await put("lessons",l);dlgc();render()}))}
+async function openPhotos(id){const l=await get("lessons",id);
+ let h=`<h3>${t().photos}</h3><input type="file" id="f" accept="image/*" capture="environment">`;
+ for(const r of l.photos||[])h+=`<div class="mute">${new Date(r.at).toLocaleString()}</div><img style="width:100%;border-radius:8px" src="${await blobUrl(r.id)}"><button class="ghost danger" data-d="${r.id}">${t().del}</button>`;
+ dlg(h+`<button class="ghost" onclick="dlgc()">✕</button>`,()=>{
+  $("#f").onchange=async e=>{const f=e.target.files[0];if(!f)return;const pid=await savePhoto(f);l.photos=[...(l.photos||[]),{id:pid,at:Date.now()}];await put("lessons",l);dlgc();render()};
+  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{if(!confirm(t().confirm))return;l.photos=l.photos.filter(r=>r.id!==b.dataset.d);await del("blobs",b.dataset.d);await put("lessons",l);dlgc();render()})})}
+async function savePhoto(file){ // compress: long side <=1400, jpeg 0.75
+ const bmp=await createImageBitmap(file),k=Math.min(1,1400/Math.max(bmp.width,bmp.height));
+ const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+ const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.75));const id=uid();await put("blobs",{id,blob,kind:"img"});await checkSize();return id}
+async function openErrors(id){
+ const list=errors.filter(e=>e.lessonId===id);
+ dlg(`<h3>${t().errors}</h3>${list.map(e=>`<div class="card"><b>${esc(e.txt)}</b> <span class="mute">${esc(e.note||"")}</span> <button class="ghost danger" data-d="${e.id}">✕</button></div>`).join("")||`<p class="mute">${t().none}</p>`}
+  <input id="e1" placeholder="${t().errTxt}"><input id="e2" placeholder="${t().errNote}" style="margin-top:6px">
+  <div class="row" style="margin-top:10px"><button class="ghost" onclick="dlgc()">✕</button><button class="pri" id="ok">${t().addErr}</button></div>`,
+  ()=>{$("#ok").onclick=async()=>{const x=$("#e1").value.trim();if(!x)return;await put("errors",{id:uid(),lessonId:id,txt:x,note:$("#e2").value.trim(),at:Date.now()});dlgc();render()};
+   document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{await del("errors",b.dataset.d);dlgc();render()})})}
+async function openTest(id){
+ dlg(`<h3>${t().test}</h3><label>${t().right}</label><input id="r" type="number" min="0" inputmode="numeric"><label>${t().total}</label><input id="tt" type="number" min="1" inputmode="numeric">
+  <label>${t().photo}</label><input type="file" id="f" accept="image/*" capture="environment">
+  <div class="row" style="margin-top:14px"><button class="ghost" onclick="dlgc()">${t().cancel}</button><button class="pri" id="ok">${t().save}</button></div>`,
+  ()=>$("#ok").onclick=async()=>{const r=+$("#r").value,tt=+$("#tt").value;if(!tt||r>tt||r<0)return;
+   let pid=null;const f=$("#f").files[0];if(f)pid=await savePhoto(f);
+   await put("tests",{id:uid(),lessonId:id||"",right:r,total:tt,photo:pid,at:Date.now()});
+   if(pid&&id){const l=await get("lessons",id);l.photos=[...(l.photos||[]),{id:pid,at:Date.now()}];await put("lessons",l)}
+   dlgc();render()})}
+
+/* ===== progress tab ===== */
+function rProgress(){
+ const m=minutesByDay(sessions),now=midnight(Date.now()),due=dueList();
+ const days=[];for(let i=27;i>=0;i--)days.push(now-i*DAY);
+ const pad=(new Date(days[0]).getDay()+6)%7; // Monday first
+ const last7=days.slice(-7);const mx=Math.max(goalMax(),...last7.map(d=>m[dkey(d)]||0));
+ main.innerHTML=`
+ <div class="card"><h3>🔥 ${streak(m)} ${t().streak}</h3>
+  <div class="grid">${"<div style='background:none'></div>".repeat(pad)}${days.map(d=>{const v=m[dkey(d)]||0;return`<div class="${v>=MIN_DAY?(v>=30?"d2":"d1"):""} ${d===now?"tod":""}" title="${Math.round(v)}"></div>`}).join("")}</div></div>
+ <div class="card"><h3>${t().last7}</h3><div class="chart" style="margin-bottom:22px">${last7.map(d=>{const v=m[dkey(d)]||0;return`<div style="height:${Math.max(2,v/mx*100)}%;${v<MIN_DAY?"background:var(--line)":""}"><span>${new Date(d).getDate()}</span></div>`}).join("")}</div>
+  <div class="mute">${t().today}: ${Math.round(m[dkey(now)]||0)} ${t().min}</div></div>
+ <div class="card"><h3>🔁 ${t().due}</h3>${due.map(d=>`<div class="row" style="margin:6px 0"><span>${esc(d.l.name)} <span class="mute">(+${d.d}d)</span></span><button class="warn" data-r="${d.l.id}|${d.i}" style="flex:0">${t().reviewed}</button></div>`).join("")||`<span class="mute">${t().none}</span>`}</div>
+ <div class="card"><h3>📝 ${t().tests}</h3>${tests.slice().sort((a,b)=>b.at-a.at).map(x=>`<div class="row"><span class="mute">${new Date(x.at).toLocaleDateString()} ${esc(lessons.find(l=>l.id===x.lessonId)?.name||"")}</span><b style="text-align:right;color:${x.right/x.total>=.8?"var(--ok)":"var(--warn)"}">${x.right}/${x.total} (${Math.round(x.right/x.total*100)}%)</b></div>`).join("")||`<span class="mute">${t().none}</span>`}</div>`;
+ main.querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{const[id,i]=b.dataset.r.split("|");const l=await get("lessons",id);l.reviews=[...(l.reviews||[]),+i];await put("lessons",l);render()});
+}
+const goalMax=()=>S.goal;
+
+/* ===== settings, backup ===== */
+$("#gear").onclick=()=>dlg(`<h3>⚙️</h3>
+ <label>${t().lang}</label><select id="lg"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+ <label>${t().goal}</label><input id="gl" type="number" inputmode="numeric" value="${S.goal}">
+ <label>${t().remind}</label><input id="rm" value="${esc(S.remind)}">
+ <button id="nt" style="width:100%;margin-top:10px">🔔 ${t().notif}</button>
+ <div class="row" style="margin-top:10px"><button id="bk">💾 ${t().backup}</button><button id="rs">📂 ${t().restore}</button></div>
+ <input type="file" id="rf" class="hide" accept=".json">
+ <button class="ghost danger" id="wp" style="margin-top:10px">${t().wipe}</button>
+ <div class="row" style="margin-top:14px"><button class="ghost" onclick="dlgc()">${t().cancel}</button><button class="pri" id="ok">${t().save}</button></div>`,
+ ()=>{$("#lg").value=S.lang;
+  $("#ok").onclick=()=>{S.lang=$("#lg").value;S.goal=Math.max(15,+$("#gl").value||45);S.remind=$("#rm").value;saveSet();dlgc();setRemind();render()};
+  $("#nt").onclick=()=>Notification.requestPermission();
+  $("#bk").onclick=backup;$("#rs").onclick=()=>$("#rf").click();$("#rf").onchange=e=>restore(e.target.files[0]);
+  $("#wp").onclick=async()=>{if(!confirm(t().confirm))return;for(const s of["lessons","sessions","tests","errors","blobs"])await p(tx(s,"readwrite").clear());dlgc();render()}});
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+async function backup(){
+ const data={v:1,set:S,lessons,sessions,tests,errors,blobs:[]};
+ for(const b of await all("blobs"))data.blobs.push({id:b.id,kind:b.kind,data:await b64(b.blob)});
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
+ a.download="englishlog-"+dkey(Date.now())+".json";a.click()}
+async function restore(f){if(!f)return;const d=JSON.parse(await f.text());
+ for(const s of["lessons","sessions","tests","errors"])for(const o of d[s]||[])await put(s,o);
+ for(const b of d.blobs||[])await put("blobs",{id:b.id,kind:b.kind,blob:await (await fetch(b.data)).blob()});
+ Object.assign(S,d.set||{});saveSet();dlgc();render()}
+
+/* ===== dialog ===== */
+const D=$("#dlg");
+function dlg(html,after){D.innerHTML=html;D.showModal();after&&after()}
+function dlgc(){D.close();urls.splice(0).forEach(URL.revokeObjectURL)}
+
+/* ===== reminders (best-effort) ===== */
+let rt=[];
+function setRemind(){rt.forEach(clearTimeout);rt=[];
+ for(const x of S.remind.split(",")){const[h,m]=x.trim().split(":").map(Number);if(isNaN(h))continue;
+  const d=new Date();d.setHours(h,m||0,0,0);let ms=d-Date.now();if(ms<0)ms+=DAY;
+  rt.push(setTimeout(()=>{notify();setRemind()},ms))}}
+function notify(){if(Notification.permission==="granted")navigator.serviceWorker?.ready.then(r=>r.showNotification("English Log",{body:t().remindMsg,icon:"icon.svg",tag:"remind"}))}
+function checkRemind(){if(tab==="learn")rLearn()}
+
+/* ===== boot ===== */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+setInterval(()=>{const e=$("#tm");if(e&&timer)e.textContent=fmt(elapsed())||"00:00"},500);
+(async()=>{await open();if(timer)tmpStep=timer.step;
+ if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+ setRemind();render()})();
+</script>
+</body>
+</html>
